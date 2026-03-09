@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zoey Xiao's Gallery</title>
+
+<style>
+
+*{
+font-family: Arial, Helvetica, sans-serif;
+}
+
+body{
+margin:0;
+background:rgb(250,250,250);
+color:#333;
+}
+
+header{
+text-align:center;
+padding:40px;
+}
+
+header h1{
+font-size:42px;
+font-family:"Baskerville","Times New Roman",serif;
+font-style:italic;
+font-weight:500;
+letter-spacing:2px;
+}
+
+header p{
+color:#777;
+}
+
+.upload{
+width:80%;
+max-width:700px;
+margin:auto;
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 2px 10px rgba(0,0,0,0.05);
+}
+
+/* 调整上传区域内元素的排版 */
+.upload .form-group {
+margin-bottom: 15px;
+}
+
+input,textarea,select{
+width:100%;
+padding:10px;
+margin-top:10px;
+background:#f3f3f3;
+border:1px solid #ddd;
+color:#333;
+box-sizing: border-box; /* 防止输入框宽度溢出 */
+}
+
+/* 新增：创建相册输入框样式（默认隐藏） */
+#newAlbumInput {
+margin-top: 5px;
+display: none;
+}
+
+button{
+margin-top:10px;
+padding:10px 20px;
+background:#f39c12;
+border:none;
+cursor:pointer;
+color:white;
+}
+
+.gallery{
+column-count:3;
+column-gap:15px;
+width:90%;
+margin:40px auto;
+}
+
+.card{
+break-inside:avoid;
+margin-bottom:15px;
+position:relative;
+}
+
+.card img{
+width:100%;
+border-radius:8px;
+cursor:pointer;
+}
+
+/* 关键修改：菜单按钮样式（白色背景+灰色三个点） */
+.menu-btn{
+position:absolute;
+bottom:10px;
+right:10px;
+background:white; /* 原：rgba(0,0,0,0.6) 改为白色背景 */
+color:#666; /* 原：white 改为灰色（#666）三个点 */
+border-radius:50%;
+width:28px;
+height:28px;
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+font-size:18px;
+box-shadow:0 1px 3px rgba(0,0,0,0.1); /* 新增阴影，提升层次感 */
+z-index:10; /* 新增层级，确保不被遮挡 */
+}
+
+/* 鼠标悬浮时轻微加深颜色，提升交互反馈 */
+.menu-btn:hover{
+background:#f8f8f8;
+color:#333;
+}
+
+.menu{
+position:absolute;
+bottom:40px;
+right:10px;
+background:white;
+border:1px solid #ddd;
+border-radius:6px;
+display:none;
+flex-direction:column;
+box-shadow:0 4px 10px rgba(0,0,0,0.1);
+z-index:20; /* 提升菜单层级 */
+}
+
+.menu button{
+background:none;
+border:none;
+padding:8px 12px;
+text-align:left;
+cursor:pointer;
+color:#333;
+}
+
+.menu button:hover{
+background:#f3f3f3;
+}
+
+.info{
+padding:10px 5px;
+}
+
+/* 缩小Photo title字体 */
+.info h3{
+margin:5px 0;
+font-size:16px; 
+font-weight:600;
+}
+
+.info p{
+font-size:14px;
+color:#777;
+}
+
+.album{
+font-size:12px;
+color:#999;
+}
+
+footer{
+text-align:center;
+padding:30px;
+background:#000;
+color:#aaa;
+}
+
+.viewer{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.95);
+display:none;
+align-items:center;
+justify-content:center;
+}
+
+.viewer img{
+max-width:90%;
+max-height:90%;
+}
+
+.close{
+position:absolute;
+top:20px;
+right:40px;
+font-size:30px;
+color:white;
+cursor:pointer;
+}
+
+/* 编辑弹窗样式 */
+.edit-modal {
+position: fixed;
+top: 50%;
+left: 50%;
+transform: translate(-50%, -50%);
+background: white;
+padding: 25px;
+border-radius: 10px;
+box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+z-index: 1000;
+display: none;
+width: 90%;
+max-width: 500px;
+}
+
+.edit-modal h4 {
+margin-top: 0;
+margin-bottom: 20px;
+font-size: 18px;
+}
+
+.edit-modal .modal-footer {
+margin-top: 20px;
+text-align: right;
+}
+
+.edit-modal button {
+margin-left: 10px;
+}
+
+/* 编辑弹窗的创建相册输入框 */
+#editNewAlbumInput {
+margin-top: 5px;
+display: none;
+}
+
+.overlay {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(0,0,0,0.5);
+z-index: 999;
+display: none;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+<h1>Zoey Xiao's Gallery</h1>
+<p>Capturing light and moments around the world</p>
+</header>
+
+<div class="upload">
+<h2>Upload Photo</h2>
+
+<div class="form-group">
+<input type="file" id="image">
+</div>
+
+<div class="form-group">
+<input type="text" id="title" placeholder="Photo Title">
+</div>
+
+<div class="form-group">
+<textarea id="desc" placeholder="Photo Description"></textarea>
+</div>
+
+<!-- Album模块：和标题/描述样式统一，下拉选择+创建相册输入框 -->
+<div class="form-group">
+<select id="albumSelect" onchange="toggleNewAlbumInput()">
+<option value="">No Album</option>
+<!-- 相册列表会通过JS动态填充 -->
+</select>
+<!-- 创建相册输入框（默认隐藏） -->
+<input type="text" id="newAlbumInput" placeholder="Enter album name">
+</div>
+
+<button onclick="upload()">Publish</button>
+<hr>
+</div>
+
+<!-- 编辑信息的弹窗 -->
+<div class="overlay" id="overlay" onclick="closeEditModal()"></div>
+<div class="edit-modal" id="editModal">
+<h4>Edit Photo Info</h4>
+<input type="text" id="editTitle" placeholder="Photo Title">
+<textarea id="editDesc" placeholder="Photo Description"></textarea>
+
+<!-- 编辑弹窗的Album下拉框 -->
+<select id="editAlbumSelect" onchange="toggleEditNewAlbumInput()">
+<option value="">No Album</option>
+</select>
+<input type="text" id="editNewAlbumInput" placeholder="Enter album name">
+
+<div class="modal-footer">
+<button onclick="cancelEdit()" style="background: #999;">Cancel</button>
+<button onclick="saveEdit()">Save Changes</button>
+</div>
+</div>
+
+<div class="gallery" id="gallery"></div>
+
+<footer>
+<p>© 2026 Zoey Xiao's Gallery</p>
+<p>All photos are protected by copyright.</p>
+</footer>
+
+<div class="viewer" id="viewer" onclick="closeViewer()">
+<span class="close">×</span>
+<img id="viewerImg">
+</div>
+
+<script>
+
+let photos = JSON.parse(localStorage.getItem("photos")||"[]");
+let albums = JSON.parse(localStorage.getItem("albums")||"[]");
+let currentEditIndex = -1; // 记录当前编辑的图片索引
+
+// 更新相册下拉列表（上传+编辑弹窗）
+function updateAlbumList(){
+// 更新上传区域的相册列表
+const select = document.getElementById("albumSelect");
+select.innerHTML = `
+<option value="">No Album</option>
+${albums.map(album => `<option value="${album}">${album}</option>`).join('')}
+<option value="create_new">Create Album</option>
+`;
+
+// 更新编辑弹窗的相册列表
+const editSelect = document.getElementById("editAlbumSelect");
+editSelect.innerHTML = `
+<option value="">No Album</option>
+${albums.map(album => `<option value="${album}">${album}</option>`).join('')}
+<option value="create_new">Create Album</option>
+`;
+}
+
+// 显示/隐藏上传区域的创建相册输入框
+function toggleNewAlbumInput() {
+const select = document.getElementById("albumSelect");
+const input = document.getElementById("newAlbumInput");
+input.style.display = select.value === "create_new" ? "block" : "none";
+}
+
+// 显示/隐藏编辑弹窗的创建相册输入框
+function toggleEditNewAlbumInput() {
+const select = document.getElementById("editAlbumSelect");
+const input = document.getElementById("editNewAlbumInput");
+input.style.display = select.value === "create_new" ? "block" : "none";
+}
+
+// 处理创建新相册（上传/编辑通用）
+function handleCreateAlbum(albumName) {
+if(!albumName) return null;
+// 去重
+if(albums.includes(albumName)) {
+alert(`Album "${albumName}" already exists!`);
+return null;
+}
+albums.push(albumName);
+localStorage.setItem("albums", JSON.stringify(albums));
+updateAlbumList();
+return albumName;
+}
+
+function render(){
+const gallery=document.getElementById("gallery");
+gallery.innerHTML="";
+
+photos.forEach((p,index)=>{
+const card=document.createElement("div");
+card.className="card";
+
+card.innerHTML=`
+<img src="${p.img}" onclick="view('${p.img}')">
+<div class="menu-btn" onclick="toggleMenu(event,${index})">⋯</div>
+<div class="menu" id="menu${index}">
+<button onclick="downloadImage(${index})">Download</button>
+<button onclick="editInfo(${index})">Edit Info</button>
+<button onclick="deleteImage(${index})">Delete</button>
+</div>
+<div class="info">
+<h3>${p.title}</h3>
+<p>${p.desc}</p>
+<div class="album">${p.album ? "Album: "+p.album : ""}</div>
+</div>
+`;
+
+gallery.appendChild(card);
+});
+}
+
+function toggleMenu(event,index){
+event.stopPropagation();
+// 关闭其他所有菜单
+document.querySelectorAll('.menu').forEach(menu => {
+menu.style.display = 'none';
+});
+// 打开当前菜单
+const menu=document.getElementById("menu"+index);
+menu.style.display=menu.style.display==="flex"?"none":"flex";
+}
+
+// 点击空白处关闭菜单
+document.addEventListener('click', () => {
+document.querySelectorAll('.menu').forEach(menu => {
+menu.style.display = 'none';
+});
+});
+
+function downloadImage(index){
+const link=document.createElement("a");
+link.href=photos[index].img;
+link.download="photo_"+Date.now()+".jpg";
+link.click();
+}
+
+function deleteImage(index){
+if(confirm("Are you sure to delete this photo?")){
+photos.splice(index,1);
+localStorage.setItem("photos",JSON.stringify(photos));
+render();
+}
+}
+
+// 编辑信息弹窗
+function editInfo(index){
+currentEditIndex = index;
+const photo = photos[index];
+// 填充弹窗数据
+document.getElementById("editTitle").value = photo.title || "";
+document.getElementById("editDesc").value = photo.desc || "";
+// 设置相册选中项
+const editAlbumSelect = document.getElementById("editAlbumSelect");
+editAlbumSelect.value = photo.album || "";
+// 隐藏编辑弹窗的创建相册输入框
+document.getElementById("editNewAlbumInput").style.display = "none";
+// 显示弹窗和遮罩
+document.getElementById("editModal").style.display = "block";
+document.getElementById("overlay").style.display = "block";
+}
+
+// 保存编辑内容
+function saveEdit(){
+if(currentEditIndex === -1) return;
+const newTitle = document.getElementById("editTitle").value;
+const newDesc = document.getElementById("editDesc").value;
+const editAlbumSelect = document.getElementById("editAlbumSelect");
+let newAlbum = editAlbumSelect.value;
+
+// 如果选择创建新相册
+if(newAlbum === "create_new") {
+const newAlbumName = document.getElementById("editNewAlbumInput").value.trim();
+newAlbum = handleCreateAlbum(newAlbumName);
+// 若创建失败（空/重复），终止保存
+if(!newAlbum) return;
+}
+
+// 更新数据
+photos[currentEditIndex].title = newTitle;
+photos[currentEditIndex].desc = newDesc;
+photos[currentEditIndex].album = newAlbum;
+
+// 保存到本地存储并重新渲染
+localStorage.setItem("photos",JSON.stringify(photos));
+render();
+// 关闭弹窗
+closeEditModal();
+}
+
+// 关闭编辑弹窗
+function closeEditModal(){
+document.getElementById("editModal").style.display = "none";
+document.getElementById("overlay").style.display = "none";
+currentEditIndex = -1;
+// 清空编辑弹窗的创建相册输入框
+document.getElementById("editNewAlbumInput").value = "";
+}
+
+// 取消编辑
+function cancelEdit(){
+closeEditModal();
+}
+
+function upload(){
+const file=document.getElementById("image").files[0];
+const title=document.getElementById("title").value;
+const desc=document.getElementById("desc").value;
+const albumSelect = document.getElementById("albumSelect");
+let album = albumSelect.value;
+
+// 校验是否选择了图片
+if(!file){
+alert("Please select an image");
+return;
+}
+
+// 如果选择创建新相册
+if(album === "create_new") {
+const newAlbumName = document.getElementById("newAlbumInput").value.trim();
+album = handleCreateAlbum(newAlbumName);
+// 若创建失败（空/重复），终止上传
+if(!album) return;
+}
+
+const reader=new FileReader();
+reader.onload=function(e){
+photos.unshift({
+img:e.target.result,
+title:title,
+desc:desc,
+album:album
+});
+localStorage.setItem("photos",JSON.stringify(photos));
+render();
+// 清空上传表单
+document.getElementById("image").value = "";
+document.getElementById("title").value = "";
+document.getElementById("desc").value = "";
+document.getElementById("albumSelect").value = "";
+document.getElementById("newAlbumInput").value = "";
+document.getElementById("newAlbumInput").style.display = "none";
+};
+reader.readAsDataURL(file);
+}
+
+function view(src){
+document.getElementById("viewer").style.display="flex";
+document.getElementById("viewerImg").src=src;
+}
+
+function closeViewer(){
+document.getElementById("viewer").style.display="none";
+}
+
+// 初始化
+updateAlbumList();
+render();
+
+</script>
+
+</body>
+</html>
